@@ -96,7 +96,7 @@ export default class WSP
     ) {
       return this.wsps[0].originWSPs
     }
-    return [...new Set(this.wsps)]
+    return this.wsps
       .reduce((acc, { originWSPs }) => {
         for (const [key] of originWSPs) {
           acc.set(key, (acc.get(key) || 0) + 1)
