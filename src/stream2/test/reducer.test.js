@@ -542,4 +542,41 @@ describe('reduce', () => {
     _(() => ta2.emit('test-event', 1));
     _(() => queue1.next().done && done());
   }); */
+
+  /**
+   * Граф зависимостей (цепочка с генерацией внутреннего EMPTY):
+   *
+   *              src (1 -> 1 -> 2)
+   *                     |
+   *                 distinct()
+   *              (1 -> EMPTY -> 2)
+   *                     |
+   *            reduce(acc + v, { local: 0 })
+   *              (0 -> 1 -> [EMPTY?] -> 3)
+   */
+  test('distinct before local reduce', (done) => {
+    const _ = async()
+    const proJ = jest.fn()
+    const src = stream
+      .fromCbFn((cb) => {
+        cb(1)
+        _(() => cb(1))
+        _(() => cb(2))
+      })
+      .store()
+
+    src
+      .distinct()
+      .reduce((acc, v) => acc + v, { local: 0 })
+      .get(({ value }) => proJ(value))
+
+    setTimeout(() => {
+      expect(proJ.mock.calls).toEqual([
+        /**/[0]/**/,
+        /**/[1]/**/,
+        /**/[3]/**/,
+      ])
+      done()
+    })
+  })
 })

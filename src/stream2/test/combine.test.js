@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals'
 import { stream2 as stream } from '../stream.mjs'
 import { async } from '../../utils.mjs'
 
@@ -409,5 +410,154 @@ describe('combine', () => {
         expect(value).toEqual(queue1.next().value)
       })
     setTimeout(() => queue1.next().done && done())
+  })
+
+  /**
+   * Граф зависимостей (дубликат потока / duplicate stream):
+   *
+   *                    src (1 -> 2)
+   *                         |
+   *                    a = map(v * 10)
+   *                     (10 -> 20)
+   *                      /      \
+   *                     |        |  <-- физически подписка одна (a.slaves — это Set),
+   *                      \      /       поэтому придет 1 пакет, а не 2
+   *                  combine([a, a])
+   *                  ([10, 10] ->)
+   *                        |
+   *                 proJ([v1, v2]) => v1 + v2
+   *                    (20 -> 40)
+   */
+  test('duplicate stream in combine', (done) => {
+    const _ = async()
+    const proJ = jest.fn()
+    const src = stream
+      .fromCbFn((cb) => {
+        cb(1)
+        _(() => cb(2))
+      })
+      .store()
+
+    const a = src.map((v) => v * 10)
+
+    stream
+      .combine([a, a], ([v1, v2]) => `${v1} ${v2}`)
+      .get(({ value }) => proJ(value))
+
+    setTimeout(() => {
+      expect(proJ.mock.calls).toEqual([
+        /**/['10 10']/**/,
+        /**/['20 20']/**/,
+      ])
+      done()
+    })
+  })
+
+  /**
+   * Граф зависимостей (ромб с генерацией EMPTY внутри RedWSPSlave):
+   *
+   *                    src (1 -> 1 -> 2)
+   *                    /               \
+   *             map(v * 10)          distinct()
+   *            (10 -> 10 -> 20)     (1 -> EMPTY -> 2)
+   *                  |                   |
+   *                  |           reduce(acc + v, 0)
+   *                  |        (0 -> 1 -> EMPTY -> 3)
+   *                   \                 /
+   *                    combine([a, b])
+   *             ([10, 1] -> [10, 1] ->)
+   */
+  test('diamond where RedWSPSlave receives EMPTY on first event and value on second', (done) => {
+    const _ = async()
+    const proJ = jest.fn()
+    const src = stream
+      .fromCbFn((cb) => {
+        cb(1)
+        _(() => cb(1))
+        _(() => cb(2))
+      })
+      .store()
+
+    // Ветка A: пропускает все три события (10, 10, 20)
+    const a = src.map((v) => v * 10)
+
+    // Ветка B: инициализируется с 0 (INITIAL_TOKEN),
+    // затем на 1 выдает 1, на повторной 1 пробрасывает EMPTY, на 2 выдает 3
+    const b = src
+      .distinct()
+      .reduce((acc, v) => acc + v, { local: 0 })
+
+    stream
+      .combine([a, b])
+      .get(({ value }) => proJ(value))
+
+    setTimeout(() => {
+      expect(proJ.mock.calls).toEqual([
+        // Начальный 0 из reduce (INITIAL_TOKEN) не вызывает эмит:
+        // при приходе cb(1) ветка A ждет закрытия ромба по ветке B (устранение глитча)
+        [/**/[10, 1]/**/], // cb(1)
+        [/**/[10, 1]/**/], // cb(1) — сработало обновление A, ветка B закрыла барьер через EMPTY
+        [/**/[20, 3]/**/], // cb(2)
+      ])
+      done()
+    })
+  })
+
+  /**
+   * Граф зависимостей (ромб с неинициализированным remote RedWSP):
+   *
+   *                    src (WSP: com: 1 -> dot: 100 -> com: 2)
+   *                   /               |                   \
+   *             map(data)        filter(dot)          filter(com)
+   *            (1 -> 100 -> 2)   (E -> 100 -> E)      (1 -> E -> 2)
+   *                 |                 \                   /
+   *                 |            reduce(acc + v, { remote: rm })
+   *                 |             (не инициализирован до dot)
+   *                  \                         /
+   *                       combine([a, b])
+   */
+  test('diamond where uninitialized remote RedWSP receives EMPTY on first event', (done) => {
+    const _ = async()
+    const proJ = jest.fn()
+    const src = stream
+      .fromCbFn((cb) => {
+        _(() => cb({ type: 'com', data: 1 }))
+        _(() => cb({ type: 'dot', data: 100 }))
+        _(() => cb({ type: 'com', data: 2 }))
+      })
+
+    // Ветка A: преобразуем в RedWSP через .store(), чтобы combine получил ReT4
+    const a = src
+      .map((evt) => evt.data)
+      .store()
+
+    // Ветка B: фильтрация идет ДО reduce (на уровне событий WSP)
+    const rm = src
+      .filter(({ type }) => type === 'dot')
+      .map(({ data }) => data)
+
+    const b = src
+      .filter(({ type }) => type === 'com')
+      .map(({ data }) => data)
+      .reduce((acc, next) => acc + next, { remote: rm })
+
+    stream
+      .combine([a, b])
+      .get(({ value }) => proJ(value))
+
+    setTimeout(() => {
+      expect(proJ.mock.calls).toEqual([
+        // TODO: ai изначально предполагал здесь, что первый вызов отсутствует
+        //  однако после запуска теста согласился на текущий вариант
+        //  однако все еще требует проверки, итоговый коммент также ai
+
+        // Ключевой кадр с сервера (dot: 100) инициализирует remote reduce,
+        // после чего combine ретроспективно восстанавливает историю по временным меткам:
+        [/**/[1, 100]/**/], // состояние на момент T1 (com: 1) при опорном кадре 100
+        [/**/[100, 100]/**/], // состояние на момент T2 (dot: 100)
+        [/**/[2, 102]/**/], // состояние на момент T3 (com: 2)
+      ])
+      done()
+    })
   })
 })

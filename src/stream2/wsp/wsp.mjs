@@ -40,6 +40,7 @@ export default class WSP
      *  Далее также использовать метод setup()
      */
     this.wsps = wsps
+    this.$uniqueWSPs = null
     /* <debug> */
     if (creatorKey !== STATIC_CREATOR_KEY) {
       throw new TypeError('Only static constructor supported')
@@ -55,7 +56,7 @@ export default class WSP
     /**
      * @property {Set<WSP>}
      */
-    this.slaves = new Set()
+    this.slaves = new Map() // узел, кол-во вхождений
     /* <debug> */
     this.debug.$lastedRec = null
     /* </debug> */
@@ -74,6 +75,13 @@ export default class WSP
   static get STATIC_LOCAL_WSP() {
     // eslint-disable-next-line no-use-before-define
     return STATIC_LOCAL_WSP
+  }
+
+  get uniqueWSPs() {
+    if (!this.$uniqueWSPs) {
+      this.$uniqueWSPs = new Set(this.wsps)
+    }
+    return this.$uniqueWSPs
   }
 
   /**
@@ -96,7 +104,7 @@ export default class WSP
     ) {
       return this.wsps[0].originWSPs
     }
-    return this.wsps
+    return [...this.uniqueWSPs]
       .reduce((acc, { originWSPs }) => {
         for (const [key] of originWSPs) {
           acc.set(key, (acc.get(key) || 0) + 1)
@@ -289,6 +297,7 @@ export default class WSP
 
   updateWSPs(wsps) {
     this.wsps = wsps
+    this.$uniqueWSPs = null
   }
 
   after5FullUpdateHn() {
@@ -316,14 +325,14 @@ export default class WSP
 
   subscription() {
     if (this.wsps) {
-      this.wsps.forEach((wsp) => wsp.on(this))
+      this.uniqueWSPs.forEach((wsp) => wsp.on(this))
     }
   }
 
   kill() {
     // TODO: mb debug only func?
     if (this.wsps) {
-      this.wsps.forEach((wsp) => wsp.off(this))
+      this.uniqueWSPs.forEach((wsp) => wsp.off(this))
     }
   }
 
@@ -356,7 +365,12 @@ export default class WSP
   }
 
   off(slv) {
-    this.slaves.delete(slv)
+    const count = this.slaves.get(slv)
+    if (count > 1) {
+      this.slaves.set(slv, count - 1)
+    } else {
+      this.slaves.delete(slv)
+    }
   }
 
   /**
@@ -372,7 +386,7 @@ export default class WSP
     } else {
       this.curFrameCachedRecord = null
     }
-    this.slaves.add(slv)
+    this.slaves.set(slv, (this.slaves.get(slv) || 0) + 1)
   }
 
   get(proJ) {
@@ -409,8 +423,8 @@ export default class WSP
     /* <debug> */
     this.debug.spreadInProgress = true;
     /* </debug> */
-    [...this.slaves].forEach((slv) => {
-      // Если подписчик удяляется во время подписки
+    [...this.slaves.keys()].forEach((slv) => {
+      // Если подписчик удаляется во время подписки
       if (this.slaves.has(slv)) {
         slv.handleR(rec)
       }

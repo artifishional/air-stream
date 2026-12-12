@@ -365,7 +365,7 @@ export class Stream2 {
    * @param {*} dbg Debug config
    * @returns {Stream2}
    */
-  reduce(proJ, initialValue, dbg) {
+  reduce(proJ, initialValue, dbg = null) {
     const hnProJ = (owner) => ([{ value: next }]) => proJ(owner.getLastStateValue(), next)
     if ('local' in initialValue) {
       return this.reduceLocal(hnProJ, initialValue.local, dbg)

@@ -36,10 +36,10 @@ export default class ReT4Base {
         [],
       )]
     }
-    if (this.owner.wsps.length === 1) {
-      return this.owner.wsps[0].state
+    if (this.owner.uniqueWSPs.size === 1) {
+      return [...this.owner.uniqueWSPs][0].state
     }
-    return this.owner.wsps
+    return [...this.owner.uniqueWSPs]
       .map(({ state }) => state)
       .flat()
       .sort(Token.compare)

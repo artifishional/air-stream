@@ -128,7 +128,7 @@ export default class RedWSP extends WSP {
       species: this.constructor.name,
       configurable: this.conf.configurable,
       state: this.state.map((rec) => rec.toJSON()),
-      children: [...this.slaves].map((slave) => slave.toJSON()),
+      children: [...this.slaves.keys()].map((slave) => slave.toJSON()),
     }
   }
 
@@ -192,7 +192,7 @@ export default class RedWSP extends WSP {
     /* </debug> */
     this.$originWSPs = null
     this.$sncMan = null
-    this.slaves.forEach((slave) => slave.reconstruct())
+    this.slaves.forEach((_, slave) => slave.reconstruct())
   }
 
   /**
@@ -288,7 +288,7 @@ export default class RedWSP extends WSP {
     if (!this.incompleteRet4) {
       // TODO: super.next(rec); after curFrameCachedRecord resolution
       // To prevent adding a subscriber while broadcasting
-      [...this.slaves].forEach((slv) => slv.handleR(rec))
+      [...this.slaves.keys()].forEach((slv) => slv.handleR(rec))
     }
     // TODO: не полное решение
     // есть ли необходисоть дергать апдейтер до того как заврешился тач?
@@ -331,7 +331,9 @@ export default class RedWSP extends WSP {
     ) {
       this.state.length = 1
       const idx = updates.findIndex(
-        (rec) => Token.compare(rec, this.state[0]) < 0,
+        // Исправлено так как требуется
+        //  для сравнения с Token.INITIAL_TOKEN
+        (rec) => Token.compare(rec, this.state[0]) > 0,
       )
       // eslint-disable-next-line no-param-reassign
       updates = idx > -1 ? updates.slice(idx) : []
@@ -379,7 +381,7 @@ export default class RedWSP extends WSP {
     /* <debug> */
     this.debug.reT4SpreadInProgress = true
     /* </debug> */
-    this.slaves.forEach((rwsp) => rwsp.handleReT4(this, this.state, type, prms))
+    this.slaves.forEach((_, rwsp) => rwsp.handleReT4(this, this.state, type, prms))
     /* <debug> */
     this.debug.reT4SpreadInProgress = false
     /* </debug> */

@@ -11,7 +11,7 @@ export default class ReT4ReConstruct extends ReT4Base {
     // TODO: hack
     //  ret4 start on the same unit
     if (origin === owner) {
-      this.reT4NotRDYcounter = wsps.length
+      this.reT4NotRDYcounter = owner.uniqueWSPs.size
     } else {
       this.reT4NotRDYcounter = owner.originWSPs.get(origin)
     }

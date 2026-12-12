@@ -8,7 +8,7 @@ export default class ReT4Init extends ReT4Base {
     if (prms.initiator) {
       this.reT4NotRDYcounter = owner.originWSPs.get(prms.initiator)
     } else {
-      this.reT4NotRDYcounter = owner.wsps ? owner.wsps.length : 1
+      this.reT4NotRDYcounter = owner.wsps ? owner.uniqueWSPs.size : 1
     }
   }
 }
