@@ -1,45 +1,46 @@
-import { STD_DISCONNECT_REQ } from './defs.mjs';
-/* <debug> */import Debug from './debug.mjs';/* </debug> */
+/* eslint-disable max-classes-per-file */
+import { STD_DISCONNECT_REQ } from './defs.mjs'
+/* <debug> */import Debug from './debug.mjs'/* </debug> */
 
 class Connection {
   constructor(own) {
-    this.own = own;
-    this.streams = null;
-    this.cb = null;
-    this.wsps = null;
-    this.connectionsLeft = null;
-    this.connections = null;
+    this.own = own
+    this.streams = null
+    this.cb = null
+    this.wsps = null
+    this.connectionsLeft = null
+    this.connections = null
   }
 
   activate(streams, cb) {
-    this.streams = streams;
-    this.cb = cb;
-    this.wsps = new Array(streams.length);
-    this.connectionsLeft = streams.length;
-    this.connections = new Array(streams.length);
+    this.streams = streams
+    this.cb = cb
+    this.wsps = new Array(streams.length)
+    this.connectionsLeft = streams.length
+    this.connections = new Array(streams.length)
     this.streams.map((stream, idx) => stream
-      .connect((wsp, hook) => this.onConnect(wsp, hook, idx)));
+      .connect((wsp, hook) => this.onConnect(wsp, hook, idx)))
     if (streams && !streams.length) {
-      this.cb([], this.own);
+      this.cb([], this.own)
     }
   }
 
   onConnect(wsp, hook, idx) {
     if (this.own.disconnected) {
-      hook();
-      return;
+      hook()
+      return
     }
-    this.connectionsLeft -= 1;
-    this.connections[idx] = hook;
-    this.wsps[idx] = wsp;
+    this.connectionsLeft -= 1
+    this.connections[idx] = hook
+    this.wsps[idx] = wsp
     if (!this.connectionsLeft) {
-      this.cb(this.wsps, this.own);
+      this.cb(this.wsps, this.own)
     }
   }
 
   disconnect() {
-    this.disconnected = true;
-    this.connections.map((hook) => hook?.());
+    this.disconnected = true
+    this.connections.map((hook) => hook?.())
   }
 }
 
@@ -50,38 +51,38 @@ class CTR {
    * @param {Stream2[]} streams
    */
   constructor(own, streams = null, cb = null) {
-    this.disconnected = false;
-    this.own = own;
-    this.lastConnection = null;
+    this.disconnected = false
+    this.own = own
+    this.lastConnection = null
     if (streams) {
-      this.lastConnection = new Connection(this);
-      this.lastConnection.activate(streams, cb);
+      this.lastConnection = new Connection(this)
+      this.lastConnection.activate(streams, cb)
     }
   }
 
   get streams() {
-    return this.lastConnection?.streams;
+    return this.lastConnection?.streams
   }
 
   get connections() {
-    return this.lastConnection?.connections;
+    return this.lastConnection?.connections
   }
 
   get wsps() {
-    return this.lastConnection?.wsps;
+    return this.lastConnection?.wsps
   }
 
   renew(streams, cb) {
-    this.disconnected = false;
-    const { lastConnection } = this;
-    this.lastConnection = new Connection(this);
-    this.lastConnection.activate(streams, cb);
-    lastConnection?.disconnect();
+    this.disconnected = false
+    const { lastConnection } = this
+    this.lastConnection = new Connection(this)
+    this.lastConnection.activate(streams, cb)
+    lastConnection?.disconnect()
   }
 
   disconnect() {
-    this.disconnected = true;
-    this.lastConnection?.disconnect();
+    this.disconnected = true
+    this.lastConnection?.disconnect()
   }
 }
 
@@ -89,23 +90,23 @@ export default class Controller
   /* <debug> */extends Debug/* </debug> */ {
   constructor(src) {
     /* <debug> */
-    super({ type: 'controller' });
+    super({ type: 'controller' })
     /* </debug> */
-    this.src = src;
-    this.disconnected = false;
-    this.$todisconnect = [];
-    this.$tocommand = [];
-    this.handlers = new Set();
-    this.childs = [];
+    this.src = src
+    this.disconnected = false
+    this.$todisconnect = []
+    this.$tocommand = []
+    this.handlers = new Set()
+    this.childs = []
   }
 
   req(name, cb) {
     if (name === STD_DISCONNECT_REQ) {
-      this.todisconnect(cb);
+      this.todisconnect(cb)
     } else if (name === '*') {
-      this.to(cb);
+      this.to(cb)
     } else {
-      this.tocommand((req, data) => req === name && cb(data));
+      this.tocommand((req, data) => req === name && cb(data))
     }
   }
 
@@ -116,49 +117,49 @@ export default class Controller
    * @return {CTR}
    */
   co5s(streams, cb) {
-    const res = new CTR(this, streams, cb);
-    this.childs.push(res);
-    return res;
+    const res = new CTR(this, streams, cb)
+    this.childs.push(res)
+    return res
   }
 
   todisconnect(...connectors) {
-    this.$todisconnect.push(...connectors);
+    this.$todisconnect.push(...connectors)
   }
 
   to(...connectors) {
-    this.$todisconnect.push(...connectors);
-    this.$tocommand.push(...connectors);
+    this.$todisconnect.push(...connectors)
+    this.$tocommand.push(...connectors)
   }
 
   tocommand(...connectors) {
-    this.$tocommand.push(...connectors);
+    this.$tocommand.push(...connectors)
   }
 
   handleCTR(req, data) {
-    this.send(req, data);
+    this.send(req, data)
   }
 
   link(hn) {
-    this.handlers.add(hn);
+    this.handlers.add(hn)
   }
 
   unlink(hn) {
-    this.handlers.remove(hn);
+    this.handlers.remove(hn)
   }
 
   send(req, data) {
     /* <debug> */
     if (this.disconnected) {
-      throw new Error(`${this.src.$label}: This controller is already disconnected`);
+      throw new Error(`${this.src.$label}: This controller is already disconnected`)
     }
     /* </debug> */
     if (req !== STD_DISCONNECT_REQ) {
-      this.$tocommand.forEach((connector) => connector(req, data));
+      this.$tocommand.forEach((connector) => connector(req, data))
     } else {
-      this.disconnected = true;
-      this.$todisconnect.forEach((connector) => connector(req, data));
-      this.childs.map((ctr) => ctr.disconnect());
+      this.disconnected = true
+      this.$todisconnect.forEach((connector) => connector(req, data))
+      this.childs.map((ctr) => ctr.disconnect())
     }
-    this.handlers.forEach((hn) => hn.handleCTR(req, data));
+    this.handlers.forEach((hn) => hn.handleCTR(req, data))
   }
 }

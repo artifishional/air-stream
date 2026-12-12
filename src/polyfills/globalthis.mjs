@@ -1,8 +1,11 @@
+/* eslint-disable no-underscore-dangle */
 (() => {
-  if (typeof globalThis === 'object') return;
-	Object.prototype.__defineGetter__('__magic__', function get() {
-		return this;
-	});
-	__magic__.globalThis = __magic__;
-	delete Object.prototype.__magic__;
-})();
+  if (typeof globalThis === 'object') return
+  // eslint-disable-next-line no-restricted-properties
+  Object.prototype.__defineGetter__('__magic__', function get() {
+    return this
+  })
+  // eslint-disable-next-line no-undef
+  __magic__.globalThis = __magic__
+  delete Object.prototype.__magic__
+})()

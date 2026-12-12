@@ -8,7 +8,7 @@ export default class ExtendedResult {
    * @param {Stream2[]} streams
    */
   constructor(streams, data = null) {
-    this.data = data;
-    this.streams = streams;
+    this.data = data
+    this.streams = streams
   }
 }

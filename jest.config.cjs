@@ -10,7 +10,8 @@ module.exports = {
   ],
   testEnvironment: 'node',
   testMatch: [
-    '**/test/index.js',
+    '**/*.test.js',
+    '**/*.test.mjs',
   ],
   transform: {
     '^.+\\.js$': 'babel-jest',
@@ -19,4 +20,4 @@ module.exports = {
   transformIgnorePatterns: [
     '/node_modules/.*',
   ],
-};
+}

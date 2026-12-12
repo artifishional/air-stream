@@ -1,4 +1,4 @@
-import RedWSP from './rwsp.mjs';
+import RedWSP from './rwsp.mjs'
 
 export default class RedWSPSlave extends RedWSP {
   /**
@@ -16,8 +16,8 @@ export default class RedWSPSlave extends RedWSP {
       wsps,
       { subordination: new.target.SUBORDINATION.SLAVE, ...args },
       /* <debug> */ creatorKey, /* </debug> */
-    );
+    )
   }
 }
 
-RedWSP[Symbol.species] = RedWSPSlave;
+RedWSP[Symbol.species] = RedWSPSlave

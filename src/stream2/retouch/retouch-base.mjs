@@ -1,6 +1,6 @@
-/* <debug> */import AsyncTask from '../async-task.mjs';/* </debug> */
-import Token from '../token.mjs';
-import HeadRecord from '../record/head-record.mjs';
+/* <debug> */import AsyncTask from '../async-task.mjs'/* </debug> */
+import Token from '../token.mjs'
+import HeadRecord from '../record/head-record.mjs'
 
 export default class ReT4Base {
   /**
@@ -11,17 +11,17 @@ export default class ReT4Base {
    * @param {RedWSP} prms.initiator
    */
   constructor(owner, type, prms = { }) {
-    this.prms = prms;
-    this.type = type;
-    this.owner = owner;
+    this.prms = prms
+    this.type = type
+    this.owner = owner
     /* <debug> */
     this.reT4completeCTD = new AsyncTask(() => {
-      throw new Error(`Uncompleted Ret4 "${this.type}"`);
-    });
+      throw new Error(`Uncompleted Ret4 "${this.type}"`)
+    })
     /* </debug> */
     // Пустой массив входящих потоков для combine
     if (!this.owner.wsps.length) {
-      this.complete();
+      this.complete()
     }
   }
 
@@ -34,34 +34,34 @@ export default class ReT4Base {
           this.owner.constructor.STATIC_LOCAL_WSP,
         ),
         [],
-      )];
+      )]
     }
     if (this.owner.wsps.length === 1) {
-      return this.owner.wsps[0].state;
+      return this.owner.wsps[0].state
     }
     return this.owner.wsps
       .map(({ state }) => state)
       .flat()
-      .sort(Token.compare);
+      .sort(Token.compare)
   }
 
   fill() {
-    this.reT4NotRDYcounter -= 1;
+    this.reT4NotRDYcounter -= 1
     if (!this.reT4NotRDYcounter) {
-      this.complete();
+      this.complete()
     }
   }
 
   complete() {
     /* <debug> */
-    this.reT4completeCTD.cancel();
+    this.reT4completeCTD.cancel()
     /* </debug> */
-    this.owner.onReT4Complete(this, this.getUpdates());
+    this.owner.onReT4Complete(this, this.getUpdates())
   }
 
   cancel() {
     /* <debug> */
-    this.reT4completeCTD.cancel();
+    this.reT4completeCTD.cancel()
     /* </debug> */
   }
 }

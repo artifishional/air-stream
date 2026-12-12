@@ -1,25 +1,24 @@
-import {WSP} from "../wsp/wsp.mjs";
-import {async} from "../../utils.mjs";
+import WSP from '../wsp/wsp.mjs'
+import { async } from '../../utils.mjs'
 
-describe('map', function () {
-    
-    test('simple', (done) => {
-        const _ = async();
-        const expected = [
-            10, 20, 30,
-        ];
-        const wsp = new WSP();
-        _(() => wsp.rec(1));
-        _(() => wsp.rec(2));
-        _(() => wsp.rec(3));
-        const queue1 = expected.values();
-        wsp
-            .map( evt => evt * 10 )
-            .get( e => expect(e).toEqual(queue1.next().value) );
-        _( () => queue1.next().done && done() );
-    });
-    
-    /*
+describe('map', () => {
+  test('simple', (done) => {
+    const _ = async()
+    const expected = [
+      10, 20, 30,
+    ]
+    const wsp = new WSP()
+    _(() => wsp.rec(1))
+    _(() => wsp.rec(2))
+    _(() => wsp.rec(3))
+    const queue1 = expected.values()
+    wsp
+      .map((evt) => evt * 10)
+      .get((e) => expect(e).toEqual(queue1.next().value))
+    _(() => queue1.next().done && done())
+  })
+
+  /*
     test('simple', () => {
         const expected = [
             10, 20, 30,
@@ -31,7 +30,7 @@ describe('map', function () {
             .map( evt => evt * 10 )
             .get( e => expect(e).toEqual(queue1.next().value) );
     });
-    
+
     test('mix sources', () => {
         const expected = [
             10, 20, 30, 40, 50
@@ -48,7 +47,7 @@ describe('map', function () {
             .map( evt => evt * 10 )
             .get(e => expect(e).toEqual(queue1.next().value));
     });
-    
+
     test('cb', () => {
         const source = stream(function(connect, control) {
             control.tocommand( (request) => {
@@ -62,7 +61,7 @@ describe('map', function () {
                 hook( "test" );
             } );
     });
-    
+
     test('sync disconnect', (done) => {
         const source = stream(function(connect, control) {
             control.todisconnect( () => done() );
@@ -74,7 +73,7 @@ describe('map', function () {
                 hook( );
             } );
     });
-    
+
     test('async disconnect', (done) => {
         const source = stream(function(connect, control) {
             control.todisconnect( () => done() );
@@ -85,6 +84,5 @@ describe('map', function () {
             .connect( (_, hook) => {
                 setTimeout(() => hook( ));
             } );
-    });*/
-    
-});
+    }); */
+})

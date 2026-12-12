@@ -1,36 +1,35 @@
-import { stream2 as stream } from '../stream';
-import { async } from '../../utils.mjs';
+import { stream2 as stream } from '../stream.mjs'
+import { async } from '../../utils.mjs'
 
-// eslint-disable-next-line no-undef
-const { describe, test, expect } = globalThis;
+const { describe, test, expect } = globalThis
 
 describe('withlatest', () => {
   test('withlatest example', (done) => {
     // инициализация первого накопителя происходит
     // в момент распотранения соыбтия, и второй накопитель
     // еще не получил обновленное состояние
-    const _ = async();
+    const _ = async()
     const expected = [
       6,
-    ];
-    const queue1 = expected.values();
+    ]
+    const queue1 = expected.values()
     const source = stream.fromCbFn((cb) => {
-      _(() => cb({ count: 2, path: 'a' }));
-      _(() => cb({ weight: 3, path: 'b' }));
-    });
+      _(() => cb({ count: 2, path: 'a' }))
+      _(() => cb({ weight: 3, path: 'b' }))
+    })
     const a = source
       .filter(({ path }) => path === 'a')
-      .store();
+      .store()
     const b = source
       .filter(({ path }) => path === 'b')
-      .store();
+      .store()
     b
       .withlatest([a], ([{ weight }, { count }]) => weight * count)
       .get(({ value }) => {
-        expect(value).toEqual(queue1.next().value);
-      });
-    _(() => queue1.next().done && done());
-  });
+        expect(value).toEqual(queue1.next().value)
+      })
+    _(() => queue1.next().done && done())
+  })
 
 /*
   test('simple2', (done) => {
@@ -97,4 +96,4 @@ describe('withlatest', () => {
   //     obs();
   //     expect(!source.obs.length).toEqual( 0 );
   // }); */
-});
+})

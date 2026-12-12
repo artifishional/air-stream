@@ -1,6 +1,5 @@
-/* eslint-disable no-undef */
-import queueMicrotask from 'queue-microtask';
+import queueMicrotask from 'queue-microtask'
 
 if (!globalThis.queueMicrotask) {
-  globalThis.queueMicrotask = queueMicrotask;
+  globalThis.queueMicrotask = queueMicrotask
 }

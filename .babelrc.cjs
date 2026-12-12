@@ -1,5 +1,5 @@
 module.exports = {
-  'plugins': [
+  plugins: [
     '@babel/plugin-syntax-dynamic-import',
     '@babel/plugin-syntax-import-meta',
     '@babel/plugin-proposal-class-properties',
@@ -7,14 +7,14 @@ module.exports = {
     [
       '@babel/plugin-proposal-decorators',
       {
-        'legacy': true
-      }
+        legacy: true,
+      },
     ],
     '@babel/plugin-proposal-function-sent',
     '@babel/plugin-proposal-export-namespace-from',
     '@babel/plugin-proposal-numeric-separator',
     '@babel/plugin-proposal-throw-expressions',
     '@babel/plugin-transform-modules-commonjs',
-    "@babel/plugin-proposal-optional-chaining",
-  ]
-};
+    '@babel/plugin-proposal-optional-chaining',
+  ],
+}

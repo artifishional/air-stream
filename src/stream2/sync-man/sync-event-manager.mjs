@@ -1,15 +1,17 @@
-import SyncEventGroup from './sync-event-group.mjs';
-import Token from '../token.mjs';
+// sync-event-manager.mjs
+
+import SyncEventGroup from './sync-event-group.mjs'
+import Token from '../token.mjs'
 
 export default class SyncEventManager {
   constructor(own) {
-    this.own = own;
+    this.own = own
     /**
      * На текущий момент считается что не может существовать более одной
      * синхронизируемой группы, так как записи всегда придерживаются очереднсти
      * по времени появления
      */
-    this.sncLastEvtGrp = null;
+    this.sncLastEvtGrp = null
   }
 
   fill(cuR) {
@@ -17,10 +19,10 @@ export default class SyncEventManager {
     if (this.sncLastEvtGrp
       && cuR.head.token.token.sttmp < this.sncLastEvtGrp.headRec.token.token.sttmp
     ) {
-      throw new TypeError('Unexpected sync state');
+      throw new TypeError('Unexpected sync state')
     }
     /* </debug> */
-    const sncGrp = this.sncLastEvtGrp;
+    const sncGrp = this.sncLastEvtGrp
     /**
      * С учетом что уже была сортировка для RWSP Slave
      * здесь могла оказаться только более свежая запись и
@@ -36,32 +38,32 @@ export default class SyncEventManager {
         // здесь данный порядок обусловлен тем, что
         // после завершения синхронизации будет проверяться
         // необходимость завершения ReT4
-        this.own.sncGrpFilledHandler(sncGrp.getUpdates());
-        this.sncLastEvtGrp = null;
+        this.own.sncGrpFilledHandler(sncGrp.getUpdates())
+        this.sncLastEvtGrp = null
       }
     }
     if (!this.sncLastEvtGrp) {
-      this.sncLastEvtGrp = this.createGrp(cuR);
+      this.sncLastEvtGrp = this.createGrp(cuR)
     }
-    this.sncLastEvtGrp.fill(cuR);
+    this.sncLastEvtGrp.fill(cuR)
   }
 
   sncGrpFilledHandler(src) {
-    this.sncLastEvtGrp = null;
-    this.own.sncGrpFilledHandler(src.getUpdates());
+    this.sncLastEvtGrp = null
+    this.own.sncGrpFilledHandler(src.getUpdates())
   }
 
   getNeighbourWSPCount(rec) {
-    const neighbourWSPCount = this.own.originWSPs.get(rec.head.src);
+    const neighbourWSPCount = this.own.originWSPs.get(rec.head.src)
     /* <debug> */
     if (neighbourWSPCount === undefined) {
-      throw new Error('Unexpected model state');
+      throw new Error('Unexpected model state')
     }
     /* </debug> */
-    return neighbourWSPCount;
+    return neighbourWSPCount
   }
 
   createGrp(rec) {
-    return new SyncEventGroup(this, rec);
+    return new SyncEventGroup(this, rec)
   }
 }

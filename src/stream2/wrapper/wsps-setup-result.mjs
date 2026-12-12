@@ -7,6 +7,6 @@ export default class WSPSSetupResult {
    * @param {RedWSP[]} wsps
    */
   constructor(wsps) {
-    this.wsps = wsps;
+    this.wsps = wsps
   }
 }

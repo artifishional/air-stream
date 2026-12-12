@@ -1,13 +1,13 @@
-import { RED_REC_STATUS } from './record/red-record.mjs';
-import RedWSP from './wsp/rwsp.mjs';
-import { PUSH, STATUS_UPDATE, EMPTY } from './signals.mjs';
-import { RET4_TYPES } from './retouch/retouch-types.mjs';
-import Propagate from './propagate.mjs';
-import STTMP from './sync-ttmp-ctr.mjs';
-import Token from './token.mjs';
-/* <debug> */ import Debug from './debug.mjs'; /* </debug> */
+import { RED_REC_STATUS } from './record/red-record.mjs'
+import RedWSP from './wsp/rwsp.mjs'
+import { PUSH, STATUS_UPDATE, EMPTY } from './signals.mjs'
+import { RET4_TYPES } from './retouch/retouch-types.mjs'
+import Propagate from './propagate.mjs'
+import STTMP from './sync-ttmp-ctr.mjs'
+import Token from './token.mjs'
+/* <debug> */ import Debug from './debug.mjs' /* </debug> */
 
-let COORDINATE_REQ_ID_COUNTER = 0;
+let COORDINATE_REQ_ID_COUNTER = 0
 
 /**
  * @readonly
@@ -16,7 +16,7 @@ let COORDINATE_REQ_ID_COUNTER = 0;
 export const RED_WSP_TUNER_SUBORDINATION_MODE = {
   RED: 'RED',
   RI: 'RI',
-};
+}
 
 export default class ReduceRemoteTuner
   /* <debug> */extends Debug/* </debug> */ {
@@ -28,59 +28,59 @@ export default class ReduceRemoteTuner
     /* <debug> */dbg, /* </debug> */
   ) {
     /* <debug> */
-    super({ type: 'reduce-remote-tuner' }, dbg);
+    super({ type: 'reduce-remote-tuner' }, dbg)
     /* </debug> */
-    this.rwsp = null;
-    this.queue = null;
-    this.ctr = ctr;
-    this.wspR = null;
-    this.hookR = null;
-    this.onrdy = onrdy;
-    this.wsp = null;
-    this.hnProJ = hnProJ;
-    this.binding = true;
-    this.mode = RED_WSP_TUNER_SUBORDINATION_MODE.RED;
+    this.rwsp = null
+    this.queue = null
+    this.ctr = ctr
+    this.wspR = null
+    this.hookR = null
+    this.onrdy = onrdy
+    this.wsp = null
+    this.hnProJ = hnProJ
+    this.binding = true
+    this.mode = RED_WSP_TUNER_SUBORDINATION_MODE.RED
     /**
      * Request/Response delay
      * @type {number}
      */
-    this.rQrSDelay = 0;
+    this.rQrSDelay = 0
   }
 
   setup(redSTR, sigSTR) {
     sigSTR.connect((wsp, hook) => {
-      this.ctr.todisconnect(hook);
-      this.wsp = wsp;
+      this.ctr.todisconnect(hook)
+      this.wsp = wsp
       if (wsp instanceof RedWSP) {
-        this.mode = RED_WSP_TUNER_SUBORDINATION_MODE.RI;
+        this.mode = RED_WSP_TUNER_SUBORDINATION_MODE.RI
       }
-      wsp.on(this);
+      wsp.on(this)
       redSTR.connect((wspR, hookR) => {
-        this.ctr.todisconnect(hookR);
-        this.hookR = hookR;
-        this.wspR = wspR;
-        wspR.on(this);
-      });
-    });
+        this.ctr.todisconnect(hookR)
+        this.hookR = hookR
+        this.wspR = wspR
+        wspR.on(this)
+      })
+    })
   }
 
   initialize(initialValue) {
     this.rwsp = RedWSP.create([this.wsp], this.hnProJ, {
       initialValue,
-    });
-    this.onrdy(this.rwsp);
+    })
+    this.onrdy(this.rwsp)
   }
 
   initiateReT4(merge) {
     // Здесь срезается та часть очереди, которая находится
     // перед меткой, так как она начнет накатываться повторно
-    let { queue } = this;
+    let { queue } = this
     if (this.queue.length) {
       if (Token.compare(merge, this.queue[0].rec) > 0) {
         const idx = this.queue.findIndex(
           ({ rec }) => Token.compare(merge, rec) <= 0,
-        );
-        queue = this.queue.slice(idx, Infinity);
+        )
+        queue = this.queue.slice(idx, Infinity)
       }
     }
     // Хранить здесь только неподтвержденную очередь?
@@ -90,8 +90,8 @@ export default class ReduceRemoteTuner
       queue.map(({ rec }) => rec),
       RET4_TYPES.ABORT,
       { merge, initiator: this.rwsp },
-    );
-    this.normalizeQueue();
+    )
+    this.normalizeQueue()
   }
 
   normalizeQueue() {
@@ -99,21 +99,21 @@ export default class ReduceRemoteTuner
     if (this.mode === RED_WSP_TUNER_SUBORDINATION_MODE.RED) {
       this.queue.splice(0, this.queue.findIndex(
         ({ status }) => status !== RED_REC_STATUS.SUCCESS,
-      ) + 1);
+      ) + 1)
     }
   }
 
   coordinate({ rec: { value }, id }) {
-    this.hookR('coordinate', { value, id });
+    this.hookR('coordinate', { value, id })
   }
 
   // Свдигает неподтвержденные записи на предполагаемую задержку
   //  (задержка на примере предыдущей записи)
   statusMove(actIDX, value) {
-    const act = this.queue[actIDX];
-    const dt = act.rec.token.token.statusUpdate(value.sttmp);
+    const act = this.queue[actIDX]
+    const dt = act.rec.token.token.statusUpdate(value.sttmp)
     for (let i = actIDX + 1; i < this.queue.length; i += 1) {
-      this.queue[i].rec.token.token.statusMove(dt);
+      this.queue[i].rec.token.token.statusMove(dt)
     }
   }
 
@@ -126,22 +126,22 @@ export default class ReduceRemoteTuner
   }
 
   statusUpdate(src, value) {
-    const actIDX = this.queue.findIndex(({ id }) => id === value.id);
-    const act = this.queue[actIDX];
-    act.status = value.status;
+    const actIDX = this.queue.findIndex(({ id }) => id === value.id)
+    const act = this.queue[actIDX]
+    act.status = value.status
     // TODO: Now always reT4 cus need to agree sttmp
     if (act.status === RED_REC_STATUS.SUCCESS) {
-      this.statusMove(actIDX, value);
-      this.initiateReT4(act.rec);
-      this.normalizeQueue();
+      this.statusMove(actIDX, value)
+      this.initiateReT4(act.rec)
+      this.normalizeQueue()
     } else {
-      this.queue.splice(actIDX, 1);
-      this.initiateReT4(act.rec);
+      this.queue.splice(actIDX, 1)
+      this.initiateReT4(act.rec)
     }
   }
 
   handleR(rec) {
-    const { src, value } = rec;
+    const { src, value } = rec
     if (value !== EMPTY) {
       if (src === this.wsp && this.rwsp) {
         // TODO: need refactor
@@ -150,38 +150,38 @@ export default class ReduceRemoteTuner
             id: -1,
             rec,
             status: RED_REC_STATUS.PENDING,
-          };
-          this.queue.push(act);
+          }
+          this.queue.push(act)
           queueMicrotask(() => {
             if (rec.head.preRejected) {
-              act.status = RED_REC_STATUS.FAILURE;
-              this.queue.splice(this.queue.indexOf(act), 1);
-              this.initiateReT4(act.rec);
-              this.normalizeQueue();
+              act.status = RED_REC_STATUS.FAILURE
+              this.queue.splice(this.queue.indexOf(act), 1)
+              this.initiateReT4(act.rec)
+              this.normalizeQueue()
             } else {
-              COORDINATE_REQ_ID_COUNTER += 1;
-              act.id = COORDINATE_REQ_ID_COUNTER;
-              this.coordinate(act);
+              COORDINATE_REQ_ID_COUNTER += 1
+              act.id = COORDINATE_REQ_ID_COUNTER
+              this.coordinate(act)
             }
-          });
+          })
         }
       } else if (src === this.wspR) {
         if (!this.rwsp) {
-          this.queue = [];
-          this.initialize(value);
+          this.queue = []
+          this.initialize(value)
         } else if (value.kind === STATUS_UPDATE) {
-          this.statusUpdate(src, value);
+          this.statusUpdate(src, value)
         } else if (value.kind === PUSH) {
           const act = {
             rec: Propagate.burn(value.data, STTMP.fromRawData(value.token), rec.head.src),
             status: RED_REC_STATUS.SUCCESS,
-          };
+          }
           if (this.queue.length) {
-            this.queue.unshift(act);
-            this.initiateReT4(act.rec);
-            this.normalizeQueue();
+            this.queue.unshift(act)
+            this.initiateReT4(act.rec)
+            this.normalizeQueue()
           } else {
-            this.rwsp.handleR(act.rec);
+            this.rwsp.handleR(act.rec)
           }
           // Состояние для узла не перезаписывается полностью
           //  вместо этого используется поверхностный мерж
@@ -189,7 +189,7 @@ export default class ReduceRemoteTuner
           //  стабильное состояние. Если задержка ответа превышает
           //  лимит ожидания, требуется полный реинит
         } else {
-          throw new Error('Remote reinit callback isn\'t currently supported.');
+          throw new Error('Remote reinit callback isn\'t currently supported.')
         }
       }
     }

@@ -1,87 +1,86 @@
-import now from 'performance-now';
-import { stream2 as stream } from '../stream';
-import { async } from '../../utils.mjs';
-import { RED_REC_STATUS } from '../record/red-record.mjs';
-import { PUSH, STATUS_UPDATE } from '../signals.mjs';
+import now from 'performance-now'
+import { stream2 as stream } from '../stream.mjs'
+import { async } from '../../utils.mjs'
+import { RED_REC_STATUS } from '../record/red-record.mjs'
+import { PUSH, STATUS_UPDATE } from '../signals.mjs'
 
-// eslint-disable-next-line no-undef
-const { describe, test, expect } = globalThis;
+const { describe, test, expect } = globalThis
 
 describe('reduce', () => {
   test('example', (done) => {
-    const _ = async();
+    const _ = async()
     const expected = [
       // теперь это +1 stable msg
       100,
       101,
       103,
       106,
-    ];
+    ]
     const rc1 = stream.fromCbFn((cb) => {
-      cb(1);
-      _(() => cb(2));
-      _(() => cb(3));
-    });
-    const r1 = rc1.reduce((acc, next) => acc + next, { local: 100 });
-    const queue1 = expected.values();
-    r1.get(({ value }) => expect(value).toEqual(queue1.next().value));
-    _(() => queue1.next().done && done());
-  });
+      cb(1)
+      _(() => cb(2))
+      _(() => cb(3))
+    })
+    const r1 = rc1.reduce((acc, next) => acc + next, { local: 100 })
+    const queue1 = expected.values()
+    r1.get(({ value }) => expect(value).toEqual(queue1.next().value))
+    _(() => queue1.next().done && done())
+  })
 
   test('remote RED', (done) => {
-    const _ = async();
+    const _ = async()
     const expected = [
       100,
       101,
       103,
-    ];
+    ]
     const rc1 = stream.fromCbFn((cb) => {
-      _(() => cb({ src: 'dot', data: 100 }));
-      _(() => cb({ src: 'com', data: 1 }));
-      _(() => cb({ src: 'com', data: 2 }));
-    });
+      _(() => cb({ src: 'dot', data: 100 }))
+      _(() => cb({ src: 'com', data: 1 }))
+      _(() => cb({ src: 'com', data: 2 }))
+    })
     const rm1 = rc1
       .filter(({ src }) => src === 'dot')
-      .map(({ data }) => data);
+      .map(({ data }) => data)
     const r1 = rc1
       .filter(({ src }) => src === 'com')
       .map(({ data }) => data)
-      .reduce((acc, next) => acc + next, { remote: rm1 });
-    const queue1 = expected.values();
+      .reduce((acc, next) => acc + next, { remote: rm1 })
+    const queue1 = expected.values()
     r1.get(({ value }) => {
-      expect(value).toEqual(queue1.next().value);
-    });
-    _(() => queue1.next().done && done());
-  });
+      expect(value).toEqual(queue1.next().value)
+    })
+    _(() => queue1.next().done && done())
+  })
 
   test('remote RED coordinate request', (done) => {
-    const _ = async();
+    const _ = async()
     const expected = [
       1,
-    ];
-    const queue1 = expected.values();
+    ]
+    const queue1 = expected.values()
     const rc1 = stream.fromCbFn((cb, ctr) => {
       ctr.req('coordinate', ({ value }) => {
-        expect(value).toEqual(queue1.next().value);
-        done();
-      });
-      _(() => cb({ src: 'dot', data: 100 }));
-      _(() => cb({ src: 'com', data: 1 }));
-    });
+        expect(value).toEqual(queue1.next().value)
+        done()
+      })
+      _(() => cb({ src: 'dot', data: 100 }))
+      _(() => cb({ src: 'com', data: 1 }))
+    })
     const rm1 = rc1
       .filter(({ src }) => src === 'dot')
-      .map(({ data }) => data);
+      .map(({ data }) => data)
     rc1
       .filter(({ src }) => src === 'com')
       .map(({ data }) => data)
       .reduce((acc, next) => acc + next, { remote: rm1 })
-      .get();
-  });
+      .get()
+  })
 
   test('remote RED abort request & reT4 - surface cut', (done) => {
-    const _ = async();
-    // eslint-disable-next-line no-undef
-    const proJ = jest.fn();
+    const _ = async()
+
+    const proJ = jest.fn()
     const rc1 = stream.fromCbFn((cb, ctr) => {
       ctr.req('coordinate', ({ value, id }) => {
         if (value === 1) {
@@ -92,35 +91,35 @@ describe('reduce', () => {
               kind: STATUS_UPDATE,
               status: RED_REC_STATUS.FAILURE,
             },
-          });
+          })
         }
-      });
-      _(() => cb({ src: 'dot', data: 100 }));
-      _(() => cb({ src: 'com', data: 1 }));
-    });
+      })
+      _(() => cb({ src: 'dot', data: 100 }))
+      _(() => cb({ src: 'com', data: 1 }))
+    })
     const rm1 = rc1
       .filter(({ src }) => src === 'dot')
-      .map(({ data }) => data);
+      .map(({ data }) => data)
     const r1 = rc1
       .filter(({ src }) => src === 'com')
       .map(({ data }) => data)
-      .reduce((acc, next) => acc + next, { remote: rm1 });
-    r1.get(({ value }) => proJ(value));
+      .reduce((acc, next) => acc + next, { remote: rm1 })
+    r1.get(({ value }) => proJ(value))
     setTimeout(() => {
       expect(proJ.mock.calls).toEqual([
         [100],
         [101],
         // abort & reT4 here
         [100],
-      ]);
-      done();
-    });
-  });
+      ])
+      done()
+    })
+  })
 
   test('remote RED abort request & reT4 before confirm', (done) => {
-    const _ = async();
-    // eslint-disable-next-line no-undef
-    const proJ = jest.fn();
+    const _ = async()
+
+    const proJ = jest.fn()
     const rc1 = stream.fromCbFn((cb, ctr) => {
       ctr.req('coordinate', ({ value, id }) => {
         if (value === 'A2') {
@@ -131,22 +130,22 @@ describe('reduce', () => {
               kind: STATUS_UPDATE,
               status: RED_REC_STATUS.FAILURE,
             },
-          }));
+          }))
         }
-      });
-      _(() => cb({ src: 'dot', data: 'A0' }));
-      _(() => cb({ src: 'com', data: 'A1' }));
-      _(() => cb({ src: 'com', data: 'A2' }));
-      _(() => cb({ src: 'com', data: 'A3' }));
-    });
+      })
+      _(() => cb({ src: 'dot', data: 'A0' }))
+      _(() => cb({ src: 'com', data: 'A1' }))
+      _(() => cb({ src: 'com', data: 'A2' }))
+      _(() => cb({ src: 'com', data: 'A3' }))
+    })
     const rm1 = rc1
       .filter(({ src }) => src === 'dot')
-      .map(({ data }) => data);
+      .map(({ data }) => data)
     const r1 = rc1
       .filter(({ src }) => src === 'com')
       .map(({ data }) => data)
-      .reduce((acc, next) => acc + next, { remote: rm1 });
-    r1.get(({ value }) => proJ(value));
+      .reduce((acc, next) => acc + next, { remote: rm1 })
+    r1.get(({ value }) => proJ(value))
     setTimeout(() => {
       expect(proJ.mock.calls).toEqual([
         ['A0'],
@@ -157,15 +156,15 @@ describe('reduce', () => {
         ['A0'],
         ['A0A1'],
         ['A0A1A3'],
-      ]);
-      done();
-    });
-  });
+      ])
+      done()
+    })
+  })
 
   test('remote RED abort request & reT4 (inner cut)', (done) => {
-    const _ = async();
-    // eslint-disable-next-line no-undef
-    const proJ = jest.fn();
+    const _ = async()
+
+    const proJ = jest.fn()
     const rc1 = stream.fromCbFn((cb, ctr) => {
       ctr.req('coordinate', ({ value, id }) => {
         if (value === 'A2') {
@@ -176,21 +175,21 @@ describe('reduce', () => {
               kind: STATUS_UPDATE,
               status: RED_REC_STATUS.FAILURE,
             },
-          });
+          })
         }
-      });
-      _(() => cb({ src: 'dot', data: 'A0' }));
-      _(() => cb({ src: 'com', data: 'A1' }));
-      _(() => cb({ src: 'com', data: 'A2' }));
-    });
+      })
+      _(() => cb({ src: 'dot', data: 'A0' }))
+      _(() => cb({ src: 'com', data: 'A1' }))
+      _(() => cb({ src: 'com', data: 'A2' }))
+    })
     const rm1 = rc1
       .filter(({ src }) => src === 'dot')
-      .map(({ data }) => data);
+      .map(({ data }) => data)
     const r1 = rc1
       .filter(({ src }) => src === 'com')
       .map(({ data }) => data)
-      .reduce((acc, next) => acc + next, { remote: rm1 });
-    r1.get(({ value }) => proJ(value));
+      .reduce((acc, next) => acc + next, { remote: rm1 })
+    r1.get(({ value }) => proJ(value))
     setTimeout(() => {
       expect(proJ.mock.calls).toEqual([
         ['A0'],
@@ -199,19 +198,19 @@ describe('reduce', () => {
         // abort & reT4 here
         ['A0'],
         ['A0A2'],
-      ]);
-      done();
-    });
-  });
+      ])
+      done()
+    })
+  })
 
   test('remote RED abort request & reT4 - inner cut - with different sources', (done) => {
-    const _ = async();
-    // eslint-disable-next-line no-undef
-    const proJ = jest.fn();
+    const _ = async()
+
+    const proJ = jest.fn()
     const rc1 = stream.fromCbFn((cb, ctr) => {
-      const allCoordinateValues = new Map();
+      const allCoordinateValues = new Map()
       ctr.req('coordinate', ({ value, id }) => {
-        allCoordinateValues.set(value, id);
+        allCoordinateValues.set(value, id)
         if (value === 'A2') {
           cb({
             src: 'dot',
@@ -220,46 +219,46 @@ describe('reduce', () => {
               kind: STATUS_UPDATE,
               status: RED_REC_STATUS.FAILURE,
             },
-          });
+          })
         }
-      });
-      _(() => cb({ src: 'dot', data: 'A0' }));
-      _(() => cb({ src: 'dot2', data: 'B0' }));
-      _(() => cb({ src: 'com', data: 'A1' }));
-      _(() => cb({ src: 'com2', data: 'B1' }));
-      _(() => cb({ src: 'com', data: 'A2' }));
-    });
+      })
+      _(() => cb({ src: 'dot', data: 'A0' }))
+      _(() => cb({ src: 'dot2', data: 'B0' }))
+      _(() => cb({ src: 'com', data: 'A1' }))
+      _(() => cb({ src: 'com2', data: 'B1' }))
+      _(() => cb({ src: 'com', data: 'A2' }))
+    })
 
     const rm1 = rc1
       .filter(({ src }) => src === 'dot')
-      .map(({ data }) => data);
+      .map(({ data }) => data)
     const r1 = rc1
       .filter(({ src }) => src === 'com')
       .map(({ data }) => data)
-      .reduce((acc, next) => acc + next, { remote: rm1 });
+      .reduce((acc, next) => acc + next, { remote: rm1 })
 
     // source substitution
     const rc2 = stream.fromCbFn((cb, ctr) => {
       rc1.connect((wsp, hook) => {
-        ctr.to(hook);
+        ctr.to(hook)
         wsp.on({
           handleR({ value }) {
-            cb(value);
+            cb(value)
           },
-        });
-      });
-    });
+        })
+      })
+    })
     const rm2 = rc2
       .filter(({ src }) => src === 'dot2')
-      .map(({ data }) => data);
+      .map(({ data }) => data)
     const r2 = rc2
       .filter(({ src }) => src === 'com2')
       .map(({ data }) => data)
-      .reduce((acc, next) => acc + next, { remote: rm2 });
+      .reduce((acc, next) => acc + next, { remote: rm2 })
 
     stream
       .combine([r1, r2], ([a, b]) => a + b)
-      .get(({ value }) => proJ(value));
+      .get(({ value }) => proJ(value))
     setTimeout(() => {
       expect(proJ.mock.calls).toEqual([
         ['A0B0'],
@@ -270,18 +269,18 @@ describe('reduce', () => {
         ['A0B0'],
         ['A0B0B1'],
         ['A0A2B0B1'],
-      ]);
-      done();
-    });
-  });
+      ])
+      done()
+    })
+  })
 
   test('remote RED action', (done) => {
-    const _ = async();
-    const SRV_RQ_RS_DELAY = 5;
-    // eslint-disable-next-line no-undef
-    const proJ = jest.fn();
+    const _ = async()
+    const SRV_RQ_RS_DELAY = 5
+
+    const proJ = jest.fn()
     const rc1 = stream.fromCbFn((cb) => {
-      _(() => cb({ src: 'dot', data: 100 }));
+      _(() => cb({ src: 'dot', data: 100 }))
       _(() => cb({
         src: 'dot',
         data: {
@@ -289,30 +288,30 @@ describe('reduce', () => {
           token: { sttmp: now() - SRV_RQ_RS_DELAY },
           data: 4,
         },
-      }));
-    });
+      }))
+    })
     const rm1 = rc1
       .filter(({ src }) => src === 'dot')
-      .map(({ data }) => data);
+      .map(({ data }) => data)
     const r1 = rc1
       .filter(({ src }) => src === 'com')
       .map(({ data }) => data)
-      .reduce((acc, next) => acc + next, { remote: rm1 });
-    r1.get(({ value }) => proJ(value));
+      .reduce((acc, next) => acc + next, { remote: rm1 })
+    r1.get(({ value }) => proJ(value))
     setTimeout(() => {
       expect(proJ.mock.calls).toEqual([
         [100],
         [104],
-      ]);
-      done();
-    });
-  });
+      ])
+      done()
+    })
+  })
 
   test('remote RED action race', (done) => {
-    const _ = async();
-    const SRV_RQ_RS_DELAY = 5;
-    // eslint-disable-next-line no-undef
-    const proJ = jest.fn();
+    const _ = async()
+    const SRV_RQ_RS_DELAY = 5
+
+    const proJ = jest.fn()
     const rc1 = stream.fromCbFn((cb, ctr) => {
       ctr.req('coordinate', ({ value }) => {
         if (value === 'A1') {
@@ -323,20 +322,20 @@ describe('reduce', () => {
               token: { sttmp: now() - SRV_RQ_RS_DELAY },
               data: 'A2',
             },
-          });
+          })
         }
-      });
-      _(() => cb({ src: 'dot', data: 'A0' }));
-      _(() => cb({ src: 'com', data: 'A1' }));
-    });
+      })
+      _(() => cb({ src: 'dot', data: 'A0' }))
+      _(() => cb({ src: 'com', data: 'A1' }))
+    })
     const rm1 = rc1
       .filter(({ src }) => src === 'dot')
-      .map(({ data }) => data);
+      .map(({ data }) => data)
     const r1 = rc1
       .filter(({ src }) => src === 'com')
       .map(({ data }) => data)
-      .reduce((acc, next) => acc + next, { remote: rm1 });
-    r1.get(({ value }) => proJ(value));
+      .reduce((acc, next) => acc + next, { remote: rm1 })
+    r1.get(({ value }) => proJ(value))
     setTimeout(() => {
       expect(proJ.mock.calls).toEqual([
         ['A0'],
@@ -345,44 +344,44 @@ describe('reduce', () => {
         ['A0'],
         ['A0A2'],
         ['A0A2A1'],
-      ]);
-      done();
-    });
-  });
+      ])
+      done()
+    })
+  })
 
   test('remote RED slave |RI| example', (done) => {
-    const _ = async();
-    // eslint-disable-next-line no-undef
-    const proJ = jest.fn();
+    const _ = async()
+
+    const proJ = jest.fn()
     const rc1 = stream.fromCbFn((cb) => {
-      _(() => cb({ src: 'dot', data: 10, path: 'ab' }));
-      _(() => cb({ src: 'com', data: 1, path: 'a' }));
-      _(() => cb({ src: 'com', data: 2, path: 'a' }));
-    });
+      _(() => cb({ src: 'dot', data: 10, path: 'ab' }))
+      _(() => cb({ src: 'com', data: 1, path: 'a' }))
+      _(() => cb({ src: 'com', data: 2, path: 'a' }))
+    })
     const rm1 = rc1
       .filter(({ path }) => path.includes('a'))
       .filter(({ src }) => src === 'dot')
-      .map(({ data }) => data);
+      .map(({ data }) => data)
     const rm2 = rc1
       .filter(({ path }) => path.includes('b'))
       .filter(({ src }) => src === 'dot')
-      .map(({ data }) => data);
+      .map(({ data }) => data)
     const r1 = rc1
       .filter(({ path }) => path.includes('a'))
       .filter(({ src }) => src === 'com')
       .map(({ data }) => data)
       .reduce((acc, next) => acc + next, { remote: rm1 })
-      .reduce((acc, next) => acc * next, { remote: rm2 });
-    r1.get(({ value }) => proJ(value));
+      .reduce((acc, next) => acc * next, { remote: rm2 })
+    r1.get(({ value }) => proJ(value))
     setTimeout(() => {
       expect(proJ.mock.calls).toEqual([
         [10],
         [110],
         [1430],
-      ]);
-      done();
-    });
-  });
+      ])
+      done()
+    })
+  })
 
   /*
   test('clear reducer construct with initialized stream', () => {});
@@ -543,4 +542,4 @@ describe('reduce', () => {
     _(() => ta2.emit('test-event', 1));
     _(() => queue1.next().done && done());
   }); */
-});
+})
