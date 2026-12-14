@@ -12,6 +12,13 @@
     "minor": "npm version minor && npm publish && git push origin",
     "major": "npm version major && npm publish && git push origin"
   },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./*": "./*"
+  },
+  "engines": {
+    "node": ">=25.0.0"
+  },
   "author": ".ai",
   "license": "MIT",
   "type": "module",

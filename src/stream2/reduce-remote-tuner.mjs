@@ -1,3 +1,4 @@
+// src/stream2/reduce-remote-tuner.mjs
 import { RED_REC_STATUS } from './record/red-record.mjs'
 import RedWSP from './wsp/rwsp.mjs'
 import { PUSH, STATUS_UPDATE, EMPTY } from './signals.mjs'
@@ -189,6 +190,7 @@ export default class ReduceRemoteTuner
           //  стабильное состояние. Если задержка ответа превышает
           //  лимит ожидания, требуется полный реинит
         } else {
+          console.error('[ReduceRemoteTuner] Unexpected value from wspR:', value)
           throw new Error('Remote reinit callback isn\'t currently supported.')
         }
       }

@@ -137,4 +137,70 @@ describe('complicated', () => {
       .connect()
     _(() => queue1.next().done && done())
   })
+
+  /**
+   * Граф зависимостей (полная модель game.ts: local +
+   * remote игроки в combineAll -> withlatest -> combine):
+   *
+   *   bridge$ ──> players$ ──> [p1$(local+remote), p2$(remote)] ──> combineAll() (allPaddles$)
+   *                                                                        |         \
+   *   tick$ (ups) ─────────────────────────────────────────────> withlatest([allPaddles$])
+   *                                                                        |          |
+   *                                                                     ball$         |
+   *                                                                        \         /
+   *                                                                   combine([allPaddles$, ball$])
+   */
+  test('game.ts full diamond topology with combineAll, withlatest and combine', (done) => {
+    const _ = async()
+    const results = []
+
+    const bridge$ = stream.fromCbFn((cb) => {
+      _(() => cb({ path: 'players', data: [/**/'p1', 'p2'/**/] }))
+      _(() => cb({ path: 'p1', data: 200 }))
+      _(() => cb({ path: 'p2', data: 200 }))
+    })
+
+    const makeWay = (path) => bridge$
+      .filter((m) => m.path === path)
+      .map((m) => m.data)
+
+    const input$ = stream.fromCbFn(() => {})
+    const moveStep$ = input$.filter((d) => d !== 0)
+    const tick$ = stream.ups(20).store()
+
+    const players$ = stream
+      .emptyChannel()
+      .reduce((_, next) => next, { remote: makeWay('players') })
+
+    const cache = new Map()
+    const getPaddle = (id) => {
+      if (!cache.has(id)) {
+        const src$ = id === 'p1' ? moveStep$ : stream.emptyChannel()
+        const x$ = src$.reduce((acc, v) => acc + v, { remote: makeWay(id) })
+        cache.set(id, x$.map((x) => ({ id, x })).store())
+      }
+      return cache.get(id)
+    }
+
+    const allPaddles$ = players$
+      .map((ids) => ids.map(getPaddle))
+      .store()
+      .combineAll()
+
+    const ball$ = tick$
+      .withlatest([allPaddles$], ([tick, paddles]) => ({ tick, paddles }))
+      .reduce((acc, { tick }) => tick, { local: 0 })
+
+    const unsub = stream
+      .combine([allPaddles$, ball$], ([paddles, ball]) => ({ paddles, ball }))
+      .get(({ value }) => {
+        results.push(value)
+      })
+
+    setTimeout(() => {
+      unsub()
+      expect(results.length).toBeGreaterThan(0)
+      done()
+    }, 120)
+  })
 })

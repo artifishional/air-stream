@@ -1,7 +1,7 @@
 import now from 'performance-now'
 import WSP from './wsp/wsp.mjs'
 import RedWSP, { RED_WSP_SUBORDINATION } from './wsp/rwsp.mjs'
-import { EMPTY, STATUS_UPDATE } from './signals.mjs'
+import { EMPTY, STATUS_UPDATE, PUSH } from './signals.mjs'
 import {
   FROM_OWNER_STREAM,
   STD_DISCONNECT_REQ,
@@ -126,6 +126,9 @@ export class Stream2 {
             if ('sttmp' in data) {
               data.sttmp -= remote2localDTsttmp
             }
+            if (data.token && typeof data.token === 'object' && 'sttmp' in data.token) {
+              data.token.sttmp -= remote2localDTsttmp
+            }
 
             wsp.burn(data)
           } else if (event.type === 'open') {
@@ -217,6 +220,13 @@ export class Stream2 {
               id: value.event.id,
               kind: STATUS_UPDATE,
               status: RED_REC_STATUS[value.status.toUpperCase()],
+            }
+          }
+          if (value.kind === 'PUSH') {
+            return {
+              kind: PUSH,
+              data: value.data,
+              token: value.token,
             }
           }
           if (value.kind[0] === '$') {
@@ -580,7 +590,7 @@ export class Stream2 {
           [headWsp],
           (own) => {
             const wsps = own.wsps.slice(1)
-            const combined = new Map(wsps.slice(1).map((wsp) => [wsp, EMPTY]) || [])
+            const combined = new Map(wsps.map((wsp) => [wsp, EMPTY]) || [])
             // To keep the order of output
             // Исчтоники могут повторяться
             let awaitingFilling = combined.size
