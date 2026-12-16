@@ -47,6 +47,7 @@ export default [
       'no-restricted-syntax': 'off',
       'default-param-last': 'off',
       'import-x/prefer-default-export': 'off',
+      'no-shadow': ['error', { allow: ['_'] }],
 
       // Обязательное указание расширений файлов в ESM-импортах
       'import-x/extensions': [
